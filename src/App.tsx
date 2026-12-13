@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import LoginPage from './components/LoginPage'
 import CalorieShalorie from './pages/CalorieShalorie'
+import NetworkStatus from './components/NetworkStatus'
 import { clearTraccTokens, restoreTraccSession, type TraccUser } from './services/traccAuthService'
 
 export default function App() {
@@ -11,6 +12,7 @@ export default function App() {
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark)
     localStorage.setItem('calorie-shalorie-theme', isDark ? 'dark' : 'light')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark ? '#211d1a' : '#f7f3ea')
   }, [isDark])
 
   useEffect(() => {
@@ -29,8 +31,8 @@ export default function App() {
     }
   }, [])
 
-  if (!authReady) return <main className="flex min-h-screen items-center justify-center bg-paper text-sm text-muted" role="status">Restoring your session…</main>
-  if (!user) return <LoginPage onLogin={setUser} isDark={isDark} onToggleTheme={() => setIsDark((current) => !current)} />
+  if (!authReady) return <><main className="flex min-h-screen items-center justify-center bg-paper text-sm text-muted" role="status">Restoring your session…</main><NetworkStatus /></>
+  if (!user) return <><LoginPage onLogin={setUser} isDark={isDark} onToggleTheme={() => setIsDark((current) => !current)} /><NetworkStatus /></>
 
-  return <CalorieShalorie user={user} isDark={isDark} onToggleTheme={() => setIsDark((current) => !current)} onSignOut={() => { clearTraccTokens(); setUser(null) }} />
+  return <><CalorieShalorie user={user} isDark={isDark} onToggleTheme={() => setIsDark((current) => !current)} onSignOut={() => { clearTraccTokens(); setUser(null) }} /><NetworkStatus /></>
 }

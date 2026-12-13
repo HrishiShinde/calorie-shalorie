@@ -5,16 +5,26 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        sans: ['DM Sans', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['Playfair Display', 'Georgia', 'serif'],
       },
       colors: {
-        ink: '#242723',
-        muted: '#777c74',
-        paper: '#f7f7f4',
-        accent: '#567c63',
+        ink: 'var(--ink)',
+        muted: 'var(--muted)',
+        body: 'var(--body)',
+        paper: 'var(--paper)',
+        surface: 'var(--surface)',
+        elevated: 'var(--elevated)',
+        line: 'var(--line)',
+        accent: 'var(--accent)',
+        sage: 'var(--sage)',
+        honey: 'var(--honey)',
+        danger: 'var(--danger)',
+        'danger-soft': 'var(--danger-soft)',
       },
       boxShadow: {
-        soft: '0 18px 55px rgba(32, 42, 34, 0.12)',
+        soft: 'var(--shadow-soft)',
+        card: 'var(--shadow-card)',
       },
     },
   },

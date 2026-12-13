@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowLeft, ArrowRight, Leaf, LogOut, Plus, Trash2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Flame, Leaf, LogOut, Plus, Trash2, Utensils, Wheat } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import AddIntakeModal from '../components/AddIntakeModal'
 import EditIntakeModal from '../components/EditIntakeModal'
 import IntakeList from '../components/IntakeList'
@@ -32,6 +33,15 @@ function total(intakes: Intake[], field: 'total_calories' | 'total_protein') {
 function formatTotal(value: number | null, suffix: string) {
   if (value == null) return '—'
   return `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(value)} ${suffix}`
+}
+
+function SummaryItem({ icon: Icon, label, value, tone }: { icon: LucideIcon; label: string; value: string; tone: string }) {
+  return (
+    <div className="flex items-center gap-3 px-5 py-4 sm:flex-1 sm:px-6 sm:py-5">
+      <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface ${tone}`}><Icon size={18} strokeWidth={1.8} /></div>
+      <div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">{label}</p><p className="mt-0.5 truncate font-sans text-lg font-semibold tabular-nums text-ink">{value}</p></div>
+    </div>
+  )
 }
 
 export default function CalorieShalorie({ user, isDark, onToggleTheme, onSignOut }: {
@@ -120,61 +130,67 @@ export default function CalorieShalorie({ user, isDark, onToggleTheme, onSignOut
   const protein = total(intakes, 'total_protein')
 
   return (
-    <main className="min-h-screen bg-paper px-4 pb-12 pt-5 text-ink sm:px-6 sm:pt-8 lg:px-8">
+    <main className="min-h-screen bg-paper px-4 pb-12 pt-5 text-ink sm:px-6 sm:pt-7 lg:px-8">
       <div className="mx-auto max-w-5xl">
-        <header className="flex items-center justify-between rounded-2xl border border-stone-200/80 bg-white px-4 py-3 shadow-sm sm:px-5">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#edf2eb] text-accent"><Leaf size={19} /></div>
-            <div className="min-w-0"><p className="truncate text-base font-bold tracking-tight text-ink sm:text-lg">Calorie Shalorie</p><p className="text-xs text-muted">Your personal food log</p></div>
-          </div>
+        <header className="flex items-center justify-between border-b border-line/80 pb-4">
+          <a href="/" className="flex min-w-0 items-center gap-3" aria-label="Calorie Shalorie home">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sage/20 text-sage"><Leaf size={19} strokeWidth={1.8} /></span>
+            <span className="min-w-0"><span className="block truncate font-display text-xl font-semibold tracking-tight text-ink sm:text-2xl">Calorie Shalorie</span><span className="hidden text-[10px] font-semibold uppercase tracking-[0.18em] text-muted sm:block">A personal food journal</span></span>
+          </a>
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <ThemeToggle isDark={isDark} onToggle={onToggleTheme} />
-            <div className="hidden items-center gap-2 border-l border-stone-200 pl-3 sm:flex">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#edf2eb] text-xs font-semibold uppercase text-accent">{user.username.slice(0, 1)}</span>
+            <div className="hidden items-center gap-2 border-l border-line pl-3 sm:flex">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-sage/20 font-sans text-xs font-semibold uppercase text-ink">{user.username.slice(0, 1)}</span>
               <span className="max-w-36 truncate text-sm font-medium text-ink">{user.username}</span>
             </div>
-            <button onClick={onSignOut} className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium text-muted hover:bg-stone-100 hover:text-ink" aria-label="Sign out" title="Sign out"><LogOut size={17} /><span className="hidden sm:inline">Sign out</span></button>
+            <button onClick={onSignOut} className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium text-muted transition-colors hover:bg-elevated hover:text-ink" aria-label="Sign out" title="Sign out"><LogOut size={17} /><span className="hidden sm:inline">Sign out</span></button>
           </div>
         </header>
 
-        <section className="mt-8 flex flex-col justify-between gap-5 sm:mt-12 sm:flex-row sm:items-end">
-          <div><p className="text-sm font-medium uppercase tracking-[0.12em] text-muted">Your intake</p><h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">{dateTitle(selectedDate)}</h1><p className="mt-2 text-sm text-muted">A simple record of what you ate, as you remember it.</p></div>
-          <div className="flex items-center gap-1 self-start rounded-full border border-stone-200 bg-white p-1 sm:self-auto">
-            <button onClick={() => setSelectedDate((date) => shiftDate(date, -1))} aria-label="Previous day" className="rounded-full p-2.5 text-muted hover:bg-stone-100 hover:text-ink"><ArrowLeft size={18} /></button>
-            <input aria-label="Selected date" type="date" value={selectedDate} onChange={(event) => { if (event.target.value) setSelectedDate(event.target.value) }} className="w-[132px] bg-transparent px-1 text-sm text-ink outline-none" />
-            <button onClick={() => setSelectedDate((date) => shiftDate(date, 1))} aria-label="Next day" className="rounded-full p-2.5 text-muted hover:bg-stone-100 hover:text-ink"><ArrowRight size={18} /></button>
+        <section className="mt-8 flex flex-col justify-between gap-5 sm:mt-11 sm:flex-row sm:items-end">
+          <div className="min-w-0">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent">A day in your food journal</p>
+            <h1 className="mt-2 font-display text-3xl font-medium leading-tight tracking-tight text-ink sm:text-[2.7rem]">{dateTitle(selectedDate)}</h1>
+            <p className="mt-2 text-sm text-muted">A small record of what nourished you.</p>
+          </div>
+          <div className="flex w-fit items-center gap-1 self-start rounded-full border border-line bg-surface p-1 shadow-card sm:self-auto">
+            <button onClick={() => setSelectedDate((date) => shiftDate(date, -1))} aria-label="Previous day" className="rounded-full p-2.5 text-muted transition-colors hover:bg-elevated hover:text-ink"><ArrowLeft size={18} /></button>
+            <input aria-label="Selected date" type="date" value={selectedDate} onChange={(event) => { if (event.target.value) setSelectedDate(event.target.value) }} className="w-[132px] bg-transparent px-1 font-sans text-sm text-ink outline-none" />
+            <button onClick={() => setSelectedDate((date) => shiftDate(date, 1))} aria-label="Next day" className="rounded-full p-2.5 text-muted transition-colors hover:bg-elevated hover:text-ink"><ArrowRight size={18} /></button>
           </div>
         </section>
 
-        {!loading && !listError && intakes.length > 0 && <section aria-label="Daily summary" className="mt-6 grid gap-3 sm:grid-cols-3">
-          <div className="rounded-2xl border border-stone-200/80 bg-white px-5 py-4"><p className="text-xs font-medium uppercase tracking-wide text-muted">Calories</p><p className="mt-1 text-2xl font-semibold tracking-tight text-ink">{formatTotal(calories, 'kcal')}</p></div>
-          <div className="rounded-2xl border border-stone-200/80 bg-white px-5 py-4"><p className="text-xs font-medium uppercase tracking-wide text-muted">Protein</p><p className="mt-1 text-2xl font-semibold tracking-tight text-ink">{formatTotal(protein, 'g')}</p></div>
-          <div className="rounded-2xl border border-stone-200/80 bg-white px-5 py-4"><p className="text-xs font-medium uppercase tracking-wide text-muted">Logged meals</p><p className="mt-1 text-2xl font-semibold tracking-tight text-ink">{intakes.length}</p></div>
+        {!loading && !listError && intakes.length > 0 && <section aria-label="Daily summary" className="mt-7 overflow-hidden rounded-[1.7rem] border border-line bg-elevated/80 sm:mt-8">
+          <div className="divide-y divide-line sm:flex sm:divide-x sm:divide-y-0">
+            <SummaryItem icon={Flame} label="Energy" value={formatTotal(calories, 'kcal')} tone="text-accent" />
+            <SummaryItem icon={Wheat} label="Protein" value={formatTotal(protein, 'g')} tone="text-sage" />
+            <SummaryItem icon={Utensils} label="Meals logged" value={String(intakes.length)} tone="text-honey" />
+          </div>
         </section>}
 
-        <section className="mt-6 rounded-3xl border border-stone-200/80 bg-white px-4 sm:px-7" aria-label="Intake entries">
-          <div className="flex items-center justify-between gap-3 border-b border-stone-200/80 py-4">
-            <h2 className="text-sm font-semibold text-ink sm:text-base">Food entries <span className="ml-1 font-normal text-muted">{!loading && !listError ? `(${intakes.length})` : ''}</span></h2>
-            <button onClick={() => { setSaveError(null); setModalOpen(true) }} className="inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#456950]"><Plus size={17} strokeWidth={2.5} /> Add intake</button>
+        <section className="mt-9 sm:mt-11" aria-label="Intake entries">
+          <div className="mb-4 flex items-end justify-between gap-4 sm:mb-5">
+            <div><p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">The day’s table</p><h2 className="mt-1 font-display text-2xl font-medium tracking-tight text-ink sm:text-[1.8rem]">Meals & moments <span className="font-sans text-base font-normal text-muted">{!loading && !listError ? `· ${intakes.length}` : ''}</span></h2></div>
+            <button onClick={() => { setSaveError(null); setModalOpen(true) }} className="inline-flex shrink-0 items-center gap-2 rounded-full bg-accent px-4 py-3 font-sans text-sm font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:brightness-95 focus-visible:outline-offset-4 sm:px-5"><Plus size={17} strokeWidth={2.3} /><span className="hidden sm:inline">Add intake</span><span className="sm:hidden">Add</span></button>
           </div>
           <IntakeList intakes={intakes} loading={loading} error={listError} onRetry={() => void load()}
             onEdit={(intake) => { setEditError(null); setEditingIntake(intake) }}
             onDelete={(intake) => { setDeleteError(null); setDeletingIntake(intake) }} />
         </section>
-        <footer className="mt-5 text-center text-xs text-muted">Your entries are private to your account.</footer>
+        <footer className="mt-7 text-center font-sans text-xs text-muted">A personal record, kept just for you.</footer>
       </div>
 
       {modalOpen && <AddIntakeModal onClose={() => setModalOpen(false)} onEstimate={estimateIntake} onSave={saveIntake} saving={saving} error={saveError} />}
       {editingIntake && <EditIntakeModal intake={editingIntake} onClose={() => setEditingIntake(null)} onSave={saveEdit} saving={editSaving} error={editError} />}
-      {deletingIntake && <div className="fixed inset-0 z-30 flex items-end justify-center bg-ink/35 p-0 backdrop-blur-[2px] sm:items-center sm:p-5">
-        <section role="alertdialog" aria-modal="true" aria-labelledby="delete-intake-title" className="w-full rounded-t-3xl bg-white p-6 shadow-soft sm:max-w-md sm:rounded-3xl sm:p-7">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-rose-50 text-rose-700"><Trash2 size={19} /></div>
-          <h2 id="delete-intake-title" className="mt-4 text-xl font-semibold text-ink">Delete this intake?</h2>
-          <p className="mt-2 line-clamp-3 text-sm leading-6 text-muted">{deletingIntake.user_log || 'This food entry'} will be permanently removed.</p>
-          {deleteError && <p role="alert" className="mt-4 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-800">{deleteError}</p>}
+      {deletingIntake && <div className="fixed inset-0 z-30 flex items-end justify-center bg-ink/50 p-0 backdrop-blur-[3px] sm:items-center sm:p-5">
+        <section role="alertdialog" aria-modal="true" aria-labelledby="delete-intake-title" className="w-full rounded-t-[1.8rem] border border-line bg-surface p-6 shadow-soft sm:max-w-md sm:rounded-[1.8rem] sm:p-7">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-danger-soft text-danger"><Trash2 size={19} /></div>
+          <h2 id="delete-intake-title" className="mt-4 font-display text-2xl font-medium text-ink">Remove this entry?</h2>
+          <p className="mt-2 line-clamp-3 text-sm leading-6 text-muted">{deletingIntake.user_log || 'This food entry'} will be removed from your journal.</p>
+          {deleteError && <p role="alert" className="mt-4 rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">{deleteError}</p>}
           <div className="mt-6 flex justify-end gap-2">
-            <button onClick={() => setDeletingIntake(null)} disabled={deleteSaving} className="rounded-full px-5 py-3 text-sm font-medium text-muted hover:bg-stone-100 disabled:opacity-50">Cancel</button>
-            <button onClick={() => void confirmDelete()} disabled={deleteSaving} className="rounded-full bg-rose-700 px-5 py-3 text-sm font-semibold text-white hover:bg-rose-800 disabled:opacity-60">{deleteSaving ? 'Deleting…' : 'Delete intake'}</button>
+            <button onClick={() => setDeletingIntake(null)} disabled={deleteSaving} className="rounded-full px-5 py-3 font-sans text-sm font-medium text-muted transition-colors hover:bg-elevated disabled:opacity-50">Keep it</button>
+            <button onClick={() => void confirmDelete()} disabled={deleteSaving} className="rounded-full bg-danger px-5 py-3 font-sans text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60">{deleteSaving ? 'Removing…' : 'Remove entry'}</button>
           </div>
         </section>
       </div>}
