@@ -1,22 +1,22 @@
 import { traccRequest } from './traccAuthService'
-import type { EstimateResponse, Intake, IntakeItemInput, MealType } from '../types/intake'
+import type { EstimateResponse, Intake, IntakeItemInput, MealType, NutritionSummary } from '../types/intake'
+
+export function fetchNutritionSummary(startDate?: string, endDate?: string): Promise<NutritionSummary> {
+  if ((startDate && !endDate) || (!startDate && endDate)) {
+    throw new Error('Choose both a start date and an end date.')
+  }
+  const query = startDate && endDate
+    ? `?${new URLSearchParams({ start_date: startDate, end_date: endDate }).toString()}`
+    : ''
+  return traccRequest<NutritionSummary>(`/api/intakes/summary/${query}`)
+}
 
 export async function fetchIntakesForDate(date: string): Promise<Intake[]> {
-  const [year, month, day] = date.split('-').map(Number)
-  const start = new Date(year, month - 1, day)
-  const end = new Date(year, month - 1, day + 1)
-  const from = start.toISOString().slice(0, 10)
-  const to = new Date(end.getTime() - 1).toISOString().slice(0, 10)
-  const query = from === to
-    ? new URLSearchParams({ date: from })
-    : new URLSearchParams({ from, to })
+  // The date-filtered endpoint attaches the authoritative daily nutrition
+  // aggregate to each returned intake. Range filters do not include it.
+  const query = new URLSearchParams({ date })
   const intakes = await traccRequest<Intake[]>(`/api/intakes/?${query.toString()}`)
-  return intakes
-    .filter((intake) => {
-      const loggedAt = Date.parse(intake.logged_at)
-      return loggedAt >= start.getTime() && loggedAt < end.getTime()
-    })
-    .sort((a, b) => Date.parse(a.logged_at) - Date.parse(b.logged_at))
+  return intakes.sort((a, b) => Date.parse(a.logged_at) - Date.parse(b.logged_at))
 }
 
 export function estimateIntake(userLog: string): Promise<EstimateResponse> {

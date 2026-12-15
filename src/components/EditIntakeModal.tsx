@@ -26,7 +26,11 @@ function localIsoWithOffset(value: string) {
 }
 
 function newItem(): IntakeItemInput {
-  return { food: '', quantity: null, unit: '', calorie: 0, protein: 0, other_macros: {} }
+  return { food: '', quantity: null, unit: '', calorie: 0, protein: 0, carbs: null, fat: null, fiber: null, other_macros: {} }
+}
+
+function invalidOptionalMacro(value: number | null | undefined) {
+  return value != null && (!Number.isFinite(value) || value < 0)
 }
 
 export default function EditIntakeModal({ intake, onClose, onSave, saving, error }: {
@@ -41,6 +45,7 @@ export default function EditIntakeModal({ intake, onClose, onSave, saving, error
   const [loggedAt, setLoggedAt] = useState(() => localDateTimeValue(intake.logged_at))
   const [items, setItems] = useState<IntakeItemInput[]>(() => intake.items.map((item) => ({
     food: item.food ?? '', quantity: item.quantity, unit: item.unit, calorie: item.calorie ?? 0, protein: item.protein ?? 0,
+    carbs: item.carbs ?? null, fat: item.fat ?? null, fiber: item.fiber ?? null,
     other_macros: item.other_macros ? { ...item.other_macros } : null,
   })))
   const [itemsChanged, setItemsChanged] = useState(false)
@@ -63,7 +68,7 @@ export default function EditIntakeModal({ intake, onClose, onSave, saving, error
     if (!description.trim()) return setValidation('Add a short description of what you ate.')
     if (!loggedAt || Number.isNaN(new Date(loggedAt).getTime())) return setValidation('Choose a valid date and time.')
     if (itemsChanged && items.length === 0) return setValidation('Keep at least one food item in the intake.')
-    if (itemsChanged && items.some((item) => !item.food.trim() || !Number.isFinite(item.calorie) || item.calorie < 0 || !Number.isFinite(item.protein) || item.protein < 0 || (item.quantity != null && (!Number.isFinite(item.quantity) || item.quantity < 0)))) {
+    if (itemsChanged && items.some((item) => !item.food.trim() || !Number.isFinite(item.calorie) || item.calorie < 0 || !Number.isFinite(item.protein) || item.protein < 0 || (item.quantity != null && (!Number.isFinite(item.quantity) || item.quantity < 0)) || invalidOptionalMacro(item.carbs) || invalidOptionalMacro(item.fat) || invalidOptionalMacro(item.fiber))) {
       return setValidation('Each item needs a food name and valid non-negative nutrition values.')
     }
 
@@ -107,6 +112,20 @@ export default function EditIntakeModal({ intake, onClose, onSave, saving, error
                 <label className="text-xs font-medium text-muted">Calories<input type="number" min="0" step="0.001" required value={item.calorie} onChange={(event) => updateItem(index, { calorie: Number(event.target.value) })} className="mt-1 block w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/15" /></label>
                 <label className="text-xs font-medium text-muted">Protein (g)<input type="number" min="0" step="0.001" required value={item.protein} onChange={(event) => updateItem(index, { protein: Number(event.target.value) })} className="mt-1 block w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/15" /></label>
               </div>
+              <details className="mt-3 rounded-xl border border-line/80 bg-surface/70 px-3 py-2.5">
+                <summary className="cursor-pointer text-xs font-semibold text-muted">Carbohydrates, fat and fibre <span className="font-normal">(optional)</span></summary>
+                <div className="mt-3 grid grid-cols-3 gap-2.5">
+                  <label className="text-xs font-medium text-muted">Carbs (g)
+                    <input type="number" min="0" step="0.001" value={item.carbs ?? ''} onChange={(event) => updateItem(index, { carbs: event.target.value.trim() === '' ? null : Number(event.target.value) })} placeholder="—" className="mt-1 block w-full rounded-lg border border-line bg-paper px-2.5 py-2 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/15" />
+                  </label>
+                  <label className="text-xs font-medium text-muted">Fat (g)
+                    <input type="number" min="0" step="0.001" value={item.fat ?? ''} onChange={(event) => updateItem(index, { fat: event.target.value.trim() === '' ? null : Number(event.target.value) })} placeholder="—" className="mt-1 block w-full rounded-lg border border-line bg-paper px-2.5 py-2 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/15" />
+                  </label>
+                  <label className="text-xs font-medium text-muted">Fibre (g)
+                    <input type="number" min="0" step="0.001" value={item.fiber ?? ''} onChange={(event) => updateItem(index, { fiber: event.target.value.trim() === '' ? null : Number(event.target.value) })} placeholder="—" className="mt-1 block w-full rounded-lg border border-line bg-paper px-2.5 py-2 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/15" />
+                  </label>
+                </div>
+              </details>
               {item.other_macros && Object.keys(item.other_macros).length > 0 && <p className="mt-3 text-xs text-muted">Other macros: {Object.entries(item.other_macros).map(([name, value]) => `${name} ${value}g`).join(' · ')}</p>}
             </fieldset>)}
             <button type="button" onClick={() => { setItemsChanged(true); setItems((current) => [...current, newItem()]) }} className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2 text-sm font-medium text-muted hover:bg-elevated"><Plus size={16} /> Add food item</button>

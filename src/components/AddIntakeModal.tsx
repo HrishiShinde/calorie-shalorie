@@ -19,11 +19,24 @@ function localIsoWithOffset(value: string) {
   return `${value}:00${sign}${hours}:${minutes}`
 }
 
-function newItem(): IntakeItemInput {
-  return { food: '', quantity: null, unit: '', calorie: 0, protein: 0, other_macros: {} }
+function defaultLoggedAt(selectedDate: string) {
+  const [year, month, day] = selectedDate.split('-').map(Number)
+  const now = new Date()
+  const date = new Date(year, month - 1, day, now.getHours(), now.getMinutes())
+  const offset = date.getTimezoneOffset() * 60_000
+  return new Date(date.getTime() - offset).toISOString().slice(0, 16)
 }
 
-export default function AddIntakeModal({ onClose, onEstimate, onSave, saving, error }: {
+function newItem(): IntakeItemInput {
+  return { food: '', quantity: null, unit: '', calorie: 0, protein: 0, carbs: null, fat: null, fiber: null, other_macros: {} }
+}
+
+function invalidOptionalMacro(value: number | null | undefined) {
+  return value != null && (!Number.isFinite(value) || value < 0)
+}
+
+export default function AddIntakeModal({ selectedDate, onClose, onEstimate, onSave, saving, error }: {
+  selectedDate: string
   onClose: () => void
   onEstimate: (description: string) => Promise<EstimateResponse>
   onSave: (intake: { mealType: MealType; description: string; loggedAt: string; estimate: EstimateResponse; items: IntakeItemInput[] }) => Promise<void>
@@ -33,11 +46,7 @@ export default function AddIntakeModal({ onClose, onEstimate, onSave, saving, er
   const [step, setStep] = useState<'details' | 'review'>('details')
   const [mealType, setMealType] = useState<MealType>('breakfast')
   const [description, setDescription] = useState('')
-  const [loggedAt, setLoggedAt] = useState(() => {
-    const date = new Date()
-    const offset = date.getTimezoneOffset() * 60_000
-    return new Date(date.getTime() - offset).toISOString().slice(0, 16)
-  })
+  const [loggedAt, setLoggedAt] = useState(() => defaultLoggedAt(selectedDate))
   const [estimate, setEstimate] = useState<EstimateResponse | null>(null)
   const [items, setItems] = useState<IntakeItemInput[]>([])
   const [estimating, setEstimating] = useState(false)
@@ -72,7 +81,7 @@ export default function AddIntakeModal({ onClose, onEstimate, onSave, saving, er
       try {
         const result = await onEstimate(description.trim())
         setEstimate(result)
-        setItems(result.items.map((item) => ({ ...item, other_macros: item.other_macros ? { ...item.other_macros } : null })))
+        setItems(result.items.map((item) => ({ ...item, carbs: item.carbs ?? null, fat: item.fat ?? null, fiber: item.fiber ?? null, other_macros: item.other_macros ? { ...item.other_macros } : null })))
         setStep('review')
       } catch (estimateError) {
         setRequestError(estimateError instanceof Error ? estimateError.message : 'Could not estimate this intake. Please try again.')
@@ -87,7 +96,7 @@ export default function AddIntakeModal({ onClose, onEstimate, onSave, saving, er
       setValidation('Keep at least one food item in the intake.')
       return
     }
-    if (items.some((item) => !item.food.trim() || !Number.isFinite(item.calorie) || item.calorie < 0 || !Number.isFinite(item.protein) || item.protein < 0 || (item.quantity != null && (!Number.isFinite(item.quantity) || item.quantity < 0)))) {
+    if (items.some((item) => !item.food.trim() || !Number.isFinite(item.calorie) || item.calorie < 0 || !Number.isFinite(item.protein) || item.protein < 0 || (item.quantity != null && (!Number.isFinite(item.quantity) || item.quantity < 0)) || invalidOptionalMacro(item.carbs) || invalidOptionalMacro(item.fat) || invalidOptionalMacro(item.fiber))) {
       setValidation('Each item needs a food name and valid non-negative nutrition values.')
       return
     }
@@ -169,6 +178,20 @@ export default function AddIntakeModal({ onClose, onEstimate, onSave, saving, er
                       <input type="number" min="0" step="0.001" required value={item.protein} onChange={(event) => updateItem(index, { protein: Number(event.target.value) })} className="mt-1 block w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/15" />
                     </label>
                   </div>
+                  <details className="mt-3 rounded-xl border border-line/80 bg-surface/70 px-3 py-2.5">
+                    <summary className="cursor-pointer text-xs font-semibold text-muted">Carbohydrates, fat and fibre <span className="font-normal">(optional)</span></summary>
+                    <div className="mt-3 grid grid-cols-3 gap-2.5">
+                      <label className="text-xs font-medium text-muted">Carbs (g)
+                        <input type="number" min="0" step="0.001" value={item.carbs ?? ''} onChange={(event) => updateItem(index, { carbs: event.target.value.trim() === '' ? null : Number(event.target.value) })} placeholder="—" className="mt-1 block w-full rounded-lg border border-line bg-paper px-2.5 py-2 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/15" />
+                      </label>
+                      <label className="text-xs font-medium text-muted">Fat (g)
+                        <input type="number" min="0" step="0.001" value={item.fat ?? ''} onChange={(event) => updateItem(index, { fat: event.target.value.trim() === '' ? null : Number(event.target.value) })} placeholder="—" className="mt-1 block w-full rounded-lg border border-line bg-paper px-2.5 py-2 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/15" />
+                      </label>
+                      <label className="text-xs font-medium text-muted">Fibre (g)
+                        <input type="number" min="0" step="0.001" value={item.fiber ?? ''} onChange={(event) => updateItem(index, { fiber: event.target.value.trim() === '' ? null : Number(event.target.value) })} placeholder="—" className="mt-1 block w-full rounded-lg border border-line bg-paper px-2.5 py-2 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/15" />
+                      </label>
+                    </div>
+                  </details>
                   {item.other_macros && Object.keys(item.other_macros).length > 0 && <p className="mt-3 text-xs text-muted">Other macros: {Object.entries(item.other_macros).map(([name, value]) => `${name} ${value}g`).join(' · ')}</p>}
                 </fieldset>
               ))}
